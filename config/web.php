@@ -7,7 +7,7 @@ $config = [
     'id' => 'basic',
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
-    'defaultRoute' => 'user-biometric',
+    'defaultRoute' => 'biometrico',
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
         '@npm'   => '@vendor/npm-asset',
@@ -21,7 +21,7 @@ $config = [
             'class' => 'yii\caching\FileCache',
         ],
         'errorHandler' => [
-            'errorAction' => 'user-biometric/error',
+            'errorAction' => 'biometrico/error',
         ],
         'mailer' => [
             'class' => \yii\symfonymailer\Mailer::class,
@@ -39,14 +39,18 @@ $config = [
             ],
         ],
         'db' => $db,
-        /*
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+                'GET biometrico/usuarios' => 'biometrico/usuarios',
+                'GET biometrico/listar' => 'biometrico/listar',
+                'GET biometrico/index' => 'biometrico/index',
+                'POST biometrico/recibir-asistencia' => 'biometrico/recibir-asistencia',
+                'POST biometrico/procesar-enrolamiento' => 'biometrico/procesar-enrolamiento',
+                '<controller:\w+>/<action:\w+>' => '<controller>/<action>',
             ],
         ],
-        */
     ],
     'params' => $params,
 ];
