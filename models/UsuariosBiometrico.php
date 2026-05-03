@@ -4,9 +4,6 @@ namespace app\models;
 
 use yii\db\ActiveRecord;
 
-/**
- * UsuariosBiometrico model
- */
 class UsuariosBiometrico extends ActiveRecord
 {
     /**
@@ -47,9 +44,6 @@ class UsuariosBiometrico extends ActiveRecord
         ];
     }
 
-    /**
-     * Relación con Asistencia
-     */
     public function getAsistencias()
     {
         return $this->hasMany(Asistencia::class, ['user_id' => 'user_id']);

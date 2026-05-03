@@ -14,7 +14,6 @@ $this->params['breadcrumbs'][] = $this->title;
         <small class="text-muted">Se actualiza automáticamente cada 5 segundos</small>
     </div>
 
-    <!-- Auto-refresh cada 5 segundos -->
     <div class="row mb-3">
         <div class="col-md-6">
             <button class="btn btn-primary" onclick="location.reload()">
@@ -78,7 +77,6 @@ $this->params['breadcrumbs'][] = $this->title;
         <?= Html::a('👥 Ver Usuarios', ['usuarios'], ['class' => 'btn btn-info']) ?>
     </div>
 
-    <!-- Notificación Toast (opcional) -->
     <div id="toast-notificacion" style="display: none;" class="position-fixed bottom-0 end-0 p-3" role="alert">
         <div class="toast-container">
             <div class="toast bg-success text-white" role="alert" aria-live="assertive" aria-atomic="true">
@@ -146,16 +144,10 @@ $this->params['breadcrumbs'][] = $this->title;
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Actualizar cada 5 segundos
     setInterval(function() {
         const ahora = new Date();
         const hora = ahora.toLocaleTimeString('es-ES');
         document.getElementById('ultima-actualizacion').textContent = hora;
     }, 1000);
-
-    // Auto-refresh cada 10 segundos (comentado por defecto)
-    // setInterval(function() {
-    //     location.reload();
-    // }, 10000);
 });
 </script>

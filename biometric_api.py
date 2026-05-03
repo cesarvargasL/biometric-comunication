@@ -7,22 +7,16 @@ from datetime import datetime
 
 app = Flask(__name__)
 
-# ==========================================
-# ⚙️ CONFIGURACIÓN DEL ENTORNO
-# ==========================================
-ZK_IP = '192.168.1.3'     # <-- CAMBIA ESTO por la IP local de tu reloj
-ZK_PORT = 4370             # Puerto por defecto de ZKTeco
-ZK_PASS = 0                # ComKey (0 es el valor por defecto)
+ZK_IP = '192.168.1.3'
+ZK_PORT = 4370 
+ZK_PASS = 0
 
-# URLs de tu aplicación Yii2
 YII2_BASE_URL = 'http://localhost:5300'
 YII2_WEBHOOK_URL = f'{YII2_BASE_URL}/biometrico/recibir-asistencia'
 YII2_USUARIOS_URL = f'{YII2_BASE_URL}/biometrico/usuarios'
 YII2_ASISTENCIAS_URL = f'{YII2_BASE_URL}/biometrico/listar'
 
-# ==========================================
-# 🔧 FUNCIONES AUXILIARES
-# ==========================================
+
 def obtener_usuarios_yii2():
     """Obtiene lista de usuarios desde Yii2"""
     try:
@@ -51,9 +45,6 @@ def obtener_asistencias_yii2():
         print(f"[-] Error conectando a Yii2 para asistencias: {e}")
         return []
 
-# ==========================================
-# 📡 HILO 1: ESCUCHA EN TIEMPO REAL (Live Capture)
-# ==========================================
 def iniciar_escucha_biometrico():
     print(f"[*] Iniciando conexión en vivo con ZKTeco ({ZK_IP})...")
     zk_live = ZK(ZK_IP, port=ZK_PORT, timeout=30, password=ZK_PASS, force_udp=False, ommit_ping=False)
@@ -63,12 +54,10 @@ def iniciar_escucha_biometrico():
         print("[+] ¡Conectado! Escuchando huellas en tiempo real...")
         print(f"[*] Enviando asistencias a: {YII2_WEBHOOK_URL}\n")
         
-        # Este bucle se queda infinito esperando eventos
         for attendance in conn_live.live_capture():
             if attendance is None:
                 continue
             
-            # ¡Alguien puso la huella!
             timestamp_local = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             print("\n" + "="*50)
             print("🚨 ¡NUEVA ASISTENCIA DETECTADA! 🚨")
@@ -77,7 +66,6 @@ def iniciar_escucha_biometrico():
             print(f"Hora Servidor  : {timestamp_local}")
             print("="*50)
             
-            # Aquí es donde el Agente le avisa a tu Yii2 (Webhook)
             try:
                 payload = {
                     "usuario_id": str(attendance.user_id),
@@ -92,7 +80,6 @@ def iniciar_escucha_biometrico():
                 print(f"[*] Status Code: {response.status_code}")
                 print(f"[*] Content-Type: {response.headers.get('content-type', 'No especificado')}")
                 
-                # Loguear primeros 500 caracteres
                 respuesta_text = response.text[:500]
                 print(f"[*] Respuesta (primeros 500 chars): {respuesta_text}")
                 
@@ -118,13 +105,8 @@ def iniciar_escucha_biometrico():
         print(f"[-] Error en Live Capture: {e}")
         print("[*] Reintentando en 5 segundos...")
         time.sleep(5)
-        iniciar_escucha_biometrico() # Reintenta si se corta la red
+        iniciar_escucha_biometrico() 
 
-# ==========================================
-# 🌐 HILO 2: SERVIDOR FLASK (Recibe órdenes de Yii2)
-# ==========================================
-
-# Variable global para almacenar conexión de enrolamiento
 conexion_enrolamiento = None
 usuario_en_enrolamiento = None
 
@@ -153,14 +135,12 @@ def enrolamiento_en_background(uid_interno, usuario_id, nombre):
         print(f"[*] Esperando (hasta 60 segundos)...")
         print(f"[*] ========================================\n")
         
-        # Intento 1
         try:
             conexion_enrolamiento.enroll_user(uid=int(uid_interno), temp_id=0, user_id=str(usuario_id))
             print(f"[+] ✓ Huella registrada exitosamente (intento 1)")
             usuario_en_enrolamiento['estado'] = 'completado'
         except Exception as e1:
             print(f"[-] Intento 1 falló: {e1}")
-            # Intento 2
             try:
                 conexion_enrolamiento.enroll_user(uid=int(uid_interno), temp_id=1, user_id=str(usuario_id))
                 print(f"[+] ✓ Huella registrada exitosamente (intento 2)")
@@ -204,15 +184,12 @@ def registrar_usuario():
         conn_cmd = zk_cmd.connect()
         print(f"[+] Conectado al reloj biométrico")
         
-        # Obtener modelo del dispositivo
         try:
             device_name = conn_cmd.get_device_name()
             print(f"[*] Dispositivo conectado: {device_name}")
         except:
             print(f"[*] No se pudo obtener nombre del dispositivo")
         
-        # IMPORTANTE: NO eliminar usuario anterior
-        # Solo crear si no existe, o simplemente sobreescribir
         try:
             print(f"[*] Creando/actualizando usuario en el reloj...")
             conn_cmd.set_user(uid=int(uid_interno), name=nombre, privilege=const.USER_DEFAULT, password='', user_id=str(usuario_id))
@@ -222,7 +199,6 @@ def registrar_usuario():
             print(f"[-] Error creando usuario: {e}")
             return jsonify({"status": "error", "message": f"Error creando usuario: {str(e)}"}), 500
         
-        # Lanzar enrolamiento en un hilo separado (NO bloquea)
         print(f"[*] Lanzando enrolamiento en hilo separado...")
         hilo_enroll = threading.Thread(
             target=enrolamiento_en_background,
@@ -231,7 +207,6 @@ def registrar_usuario():
         )
         hilo_enroll.start()
         
-        # Responder INMEDIATAMENTE a Yii2 (sin esperar enrolamiento)
         return jsonify({
             "status": "success",
             "message": f"✓ Usuario '{nombre}' creado. Pon tu huella en el sensor (60 segundos)..."
@@ -261,9 +236,6 @@ def estado_enrolamiento():
         "mensaje": usuario_en_enrolamiento.get('error', 'En progreso...')
     }), 200
 
-# ==========================================
-# � CONSULTAR USUARIOS REGISTRADOS EN YII2
-# ==========================================
 @app.route('/api/usuarios', methods=['GET'])
 def listar_usuarios():
     """Obtiene usuarios desde Yii2 y los muestra"""
@@ -275,9 +247,6 @@ def listar_usuarios():
         "usuarios": usuarios
     })
 
-# ==========================================
-# 📋 CONSULTAR ASISTENCIAS EN YII2
-# ==========================================
 @app.route('/api/asistencias', methods=['GET'])
 def listar_asistencias():
     """Obtiene últimas asistencias desde Yii2"""
@@ -289,9 +258,6 @@ def listar_asistencias():
         "asistencias": asistencias
     })
 
-# ==========================================
-# 🔄 SINCRONIZAR USUARIOS CON EL RELOJ
-# ==========================================
 @app.route('/api/sincronizar', methods=['POST'])
 def sincronizar_usuarios():
     """Sincroniza usuarios de Yii2 con el reloj biométrico"""
@@ -318,7 +284,6 @@ def sincronizar_usuarios():
                 user_id = usuario.get('user_id', '')
                 nombre = usuario.get('nombre', 'Sin nombre')
                 
-                # Crear usuario en el reloj
                 conn_sync.set_user(
                     uid=uid,
                     name=nombre,
@@ -351,9 +316,6 @@ def sincronizar_usuarios():
         if conn_sync:
             conn_sync.disconnect()
 
-# ==========================================
-# ✅ VERIFICAR ESTADO DEL AGENTE
-# ==========================================
 @app.route('/api/status', methods=['GET'])
 def estado_agente():
     """Verifica el estado de la conexión del agente"""
@@ -374,11 +336,9 @@ if __name__ == '__main__':
     print(f"[*] API Local: http://0.0.0.0:5000")
     print("="*60 + "\n")
     
-    # Lanzamos el hilo de escucha en segundo plano
     hilo_escucha = threading.Thread(target=iniciar_escucha_biometrico, daemon=True)
     hilo_escucha.start()
     
-    # Lanzamos el servidor web Flask en el hilo principal
     print("[*] Iniciando servidor API para Yii2 en el puerto 5000...")
     print("\n[📚] Endpoints disponibles:")
     print("    POST   /api/registrar              - Registrar nuevo usuario")

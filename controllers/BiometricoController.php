@@ -9,7 +9,6 @@ use app\models\Asistencia;
 
 class BiometricoController extends Controller
 {
-    // ¡IMPORTANTE! Desactivar CSRF para el Webhook de asistencia y enrolamiento
     public function beforeAction($action)
     {
         if (in_array($action->id, ['recibir-asistencia', 'procesar-enrolamiento'])) {
@@ -18,9 +17,6 @@ class BiometricoController extends Controller
         return parent::beforeAction($action);
     }
 
-    // =======================================================
-    // 🏠 PÁGINA DE INICIO
-    // =======================================================
     public function actionIndex()
     {
         return $this->render('index', [
@@ -29,9 +25,6 @@ class BiometricoController extends Controller
         ]);
     }
 
-    // =======================================================
-    // ⚠️ PÁGINA DE ERROR
-    // =======================================================
     public function actionError()
     {
         $exception = Yii::$app->errorHandler->exception;
@@ -40,9 +33,6 @@ class BiometricoController extends Controller
         }
     }
 
-    // =======================================================
-    // 🗣️ YII2 HABLA: Mandar orden de registro al Agente Local
-    // =======================================================
     public function actionRegistrar($uid, $nombre)
     {
         $urlAgenteLocal = 'http://127.0.0.1:5000/api/registrar';
@@ -66,14 +56,11 @@ class BiometricoController extends Controller
         return $this->redirect(['index']);
     }
 
-    // =======================================================
-    // 👂 YII2 ESCUCHA: Recibir asistencia desde el Agente Local
-    // =======================================================
+
     public function actionRecibirAsistencia()
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
 
-        // Capturamos el JSON que manda Python
         $rawBody = Yii::$app->request->getRawBody();
         $data = json_decode($rawBody, true);
 
@@ -81,7 +68,6 @@ class BiometricoController extends Controller
             $usuario_id = $data['usuario_id'];
             $fecha_hora = $data['timestamp'];
 
-            // Buscar el usuario en la base de datos
             $usuario = UsuariosBiometrico::findOne(['user_id' => $usuario_id]);
             
             if (!$usuario) {
@@ -89,7 +75,6 @@ class BiometricoController extends Controller
                 return ['status' => 'error', 'message' => 'Usuario no encontrado'];
             }
 
-            // Guardar la asistencia en la base de datos
             $asistencia = new Asistencia();
             $asistencia->user_id = $usuario_id;
             $asistencia->nombre = $usuario->nombre;
@@ -119,9 +104,7 @@ class BiometricoController extends Controller
         return ['status' => 'error', 'message' => 'Datos inválidos'];
     }
 
-    // =======================================================
-    // � LISTAR USUARIOS BIOMÉTRICOS
-    // =======================================================
+
     public function actionUsuarios()
     {
         $usuarios = UsuariosBiometrico::find()
@@ -138,7 +121,6 @@ class BiometricoController extends Controller
             ];
         }
 
-        // Si es una petición AJAX, retorna JSON
         if (Yii::$app->request->isAjax) {
             Yii::$app->response->format = Response::FORMAT_JSON;
             return [
@@ -148,15 +130,11 @@ class BiometricoController extends Controller
             ];
         }
 
-        // Si no, retorna la vista
         return $this->render('usuarios', [
             'usuarios' => $data
         ]);
     }
 
-    // =======================================================
-    // � LISTAR ASISTENCIAS (para verificar que funciona)
-    // =======================================================
     public function actionListar()
     {
         $asistencias = Asistencia::find()
@@ -174,7 +152,6 @@ class BiometricoController extends Controller
             ];
         }
 
-        // Si es una petición AJAX, retorna JSON
         if (Yii::$app->request->isAjax) {
             Yii::$app->response->format = Response::FORMAT_JSON;
             return [
@@ -184,15 +161,11 @@ class BiometricoController extends Controller
             ];
         }
 
-        // Si no, retorna la vista
         return $this->render('listar', [
             'asistencias' => $data
         ]);
     }
 
-    // =======================================================
-    // 📝 ENROLAR HUELLA DE UN USUARIO
-    // =======================================================
     public function actionEnrolar($id)
     {
         $usuario = UsuariosBiometrico::findOne(['id' => $id]);
@@ -202,20 +175,15 @@ class BiometricoController extends Controller
             return $this->redirect(['usuarios']);
         }
 
-        // Mostrar la vista de enrolamiento
         return $this->render('enrolar', [
             'usuario' => $usuario
         ]);
     }
 
-    // =======================================================
-    // ⚙️ PROCESAR ENROLAMIENTO VÍA AJAX
-    // =======================================================
     public function actionProcesarEnrolamiento()
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
         
-        // Solo procesa POST
         if (!Yii::$app->request->isPost) {
             return [
                 'status' => 'error',
@@ -236,9 +204,6 @@ class BiometricoController extends Controller
         return $this->enviarEnrolamientoAlReloj($usuario);
     }
 
-    // =======================================================
-    // 🔧 ENVIAR ENROLAMIENTO AL RELOJ
-    // =======================================================
     private function enviarEnrolamientoAlReloj($usuario)
     {
         $urlAgenteLocal = 'http://127.0.0.1:5000/api/registrar';
@@ -274,9 +239,6 @@ class BiometricoController extends Controller
         }
     }
 
-    // =======================================================
-    // 📡 ENVIAR REQUEST HTTP CON CURL (Método Auxiliar)
-    // =======================================================
     private function enviarRequestHTTP($url, $datos)
     {
         $ch = curl_init();
@@ -285,7 +247,7 @@ class BiometricoController extends Controller
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($datos));
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 65);  // 65 segundos para esperar enrolamiento
+        curl_setopt($ch, CURLOPT_TIMEOUT, 65);
         
         $respuesta = curl_exec($ch);
         $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);

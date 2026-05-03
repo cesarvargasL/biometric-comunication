@@ -13,14 +13,12 @@ $this->params['breadcrumbs'][] = $this->title;
         <div class="row justify-content-center">
             <div class="col-md-8">
                 
-                <!-- Card Principal -->
                 <div class="card shadow-lg border-primary">
                     <div class="card-header bg-primary text-white">
                         <h3 class="mb-0">👤 Enrolar Huella Digital</h3>
                     </div>
 
                     <div class="card-body">
-                        <!-- Información del Usuario -->
                         <div class="alert alert-info">
                             <h5><strong>Datos del Usuario</strong></h5>
                             <dl class="row">
@@ -35,7 +33,6 @@ $this->params['breadcrumbs'][] = $this->title;
                             </dl>
                         </div>
 
-                        <!-- Instrucciones -->
                         <div class="alert alert-warning">
                             <h5><strong>⚠️ Instrucciones:</strong></h5>
                             <ol>
@@ -48,7 +45,6 @@ $this->params['breadcrumbs'][] = $this->title;
                             </ol>
                         </div>
 
-                        <!-- Formulario -->
                         <form id="form-enrolamiento" method="POST" action="<?= Url::to(['enrolar', 'id' => $usuario->id]) ?>">
                             <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                             
@@ -63,7 +59,6 @@ $this->params['breadcrumbs'][] = $this->title;
                                 </button>
                             </div>
 
-                            <!-- Estado del Enrolamiento -->
                             <div id="estado-enrolamiento" style="display: none;" class="mt-3">
                                 <div class="alert alert-success">
                                     <h5>✓ Enrolamiento iniciado</h5>
@@ -146,13 +141,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const mensajeDiv = document.getElementById('mensaje-respuesta');
 
     btnEnrolar.addEventListener('click', function() {
-        // Preparar los datos
         const formData = new FormData();
         formData.append('id', <?= $usuario->id ?>);
 
         console.log('Enviando enrolamiento para usuario ID:', <?= $usuario->id ?>);
 
-        // Enviar solicitud AJAX
         fetch('<?= Url::to(['procesar-enrolamiento']) ?>', {
             method: 'POST',
             body: formData
@@ -172,7 +165,6 @@ document.addEventListener('DOMContentLoaded', function() {
             btnEnrolar.disabled = true;
             estadoDiv.style.display = 'block';
 
-            // Mostrar mensaje
             if (data.status === 'success') {
                 mensajeDiv.innerHTML = `
                     <div class="alert alert-success" role="alert">
@@ -182,7 +174,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 `;
                 
-                // Después de 10 segundos, permitir otro enrolamiento
                 setTimeout(() => {
                     btnEnrolar.disabled = false;
                     estadoDiv.style.display = 'none';
